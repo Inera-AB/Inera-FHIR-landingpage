@@ -45,6 +45,8 @@ plugins:
           build: true
           nav_translations:
             Hem: Home
+            "Från SOAP till FHIR": "From SOAP to FHIR"
+            "Tvärgående komponenter": "Cross-cutting components"
             "Specifikationer (IG)": "Specifications (IGs)"
             Artefaktsök: Artifact search
             "Ny på FHIR?": "New to FHIR?"
@@ -59,6 +61,8 @@ extra_javascript:
 
 nav:
   - Hem: index.md
+  - Från SOAP till FHIR: worked-example.md
+  - Tvärgående komponenter: cross-cutting.md
   - Specifikationer (IG): https://fhir.inera.se/ig/
   - Artefaktsök: artifacts/
   - Ny på FHIR?: assets/documents/NewToFHIR.md
@@ -72,3 +76,11 @@ markdown_extensions:
   - attr_list
   - md_in_html
   - tables
+  - pymdownx.details
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format

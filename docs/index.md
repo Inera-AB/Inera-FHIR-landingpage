@@ -6,6 +6,7 @@
 * [2 Implementera en Inera FHIR-specifikation](#2-implementera-en-inera-fhir-specifikation)
     * [2.1 Specifikationsdokumentation](#21-specifikationsdokumentation)
     * [2.2 Generell styrning för Inera FHIR-specifikationer](#22-generell-styrning-for-inera-fhir-specifikationer)
+    * [2.3 Tvärgående komponenter](#23-tvargaende-komponenter)
 * [3 Test och verifiering](#3-test-och-verifiering)
 * [4 Ändringshantering och versionshantering](#4-andringshantering-och-versionshantering)
     * [4.1 Versionshantering av Inera FHIR-specifikationer](#41-versionshantering-av-inera-fhir-specifikationer)
@@ -34,7 +35,25 @@ Alla Inera FHIR Implementation Guides publiceras på **[fhir.inera.se](https://f
 https://fhir.inera.se/ig/<namn>/
 ```
 
-Till exempel: [`fhir.inera.se/ig/core/`](https://fhir.inera.se/ig/core/), [`fhir.inera.se/ig/fastakontakter/`](https://fhir.inera.se/ig/fastakontakter/).
+Till exempel: [`fhir.inera.se/ig/inera-core/`](https://fhir.inera.se/ig/inera-core/), [`fhir.inera.se/ig/1177-on-fhir/`](https://fhir.inera.se/ig/1177-on-fhir/).
+
+### Hur IG:erna är uppdelade
+
+Ineras FHIR-innehåll är uppdelat i tre skikt. Varje skikt har egna IG:er, och en IG beskriver bara det som hör till dess skikt.
+
+| Skikt | Beskriver | IG:er |
+|---|---|---|
+| **Tjänst** | Det en implementatör av en tjänst behöver: vilka profiler tjänsten stöder, mappning mot tjänstekontrakten den ersätter och tjänstens tillämpning av regelverket | [1177-on-FHIR](https://fhir.inera.se/ig/1177-on-fhir/), [Formulärtjänsten](https://fhir.inera.se/ig/formular-r5/) |
+| **Klinisk domän** | Klinisk information som FHIR-profiler, med mappning mot informationsmodellen | [JoL-on-FHIR](https://fhir.inera.se/ig/jol-on-fhir/) (först ut CareTeam, på sikt Condition, Observation m.fl.) |
+| **Gemensamt** | Grunddata och regelverksskiktet, gemensamt för alla tjänster | [Inera Core](https://fhir.inera.se/ig/inera-core/) (Patient, Practitioner, PractitionerRole, Organization, HealthcareService) och [Inera PDL och SVOD](https://fhir.inera.se/ig/inera-pdl-svod/) (Provenance, meta och logg) |
+
+- En **tjänste-IG** plockar de kliniska profiler som ska stödjas och påför hela eller delar av regelverksskiktet.
+- En **klinisk domän-IG** refererar till grunddataprofilerna i Inera Core.
+- **Inera Core** är FHIR R5 och bygger på [HL7 Sveriges basprofiler](https://build.fhir.org/ig/HL7Sweden/basprofiler-r4/). Övriga IG:er ärver från Inera Core i stället för direkt från basprofilerna.
+
+Ny på strukturen? [Från SOAP till FHIR, steg för steg](worked-example.md) följer en fast vårdkontakt genom alla skikt.
+
+Vissa regler ligger helt utanför FHIR-IG:erna, till exempel federation och spärrkontroll. De beskrivs en gång på den här webbplatsen, se [Tvärgående komponenter](cross-cutting.md).
 
 ### Publicerade Implementation Guides
 
@@ -44,8 +63,12 @@ En komplett och uppdaterad lista över alla publicerade Inera FHIR Implementatio
 
 Kommande IG:ar är:
 
-- **[Fasta kontakter](https://fhir.inera.se/ig/fastakontakter/)** — Profiler för att representera en patients utsedda vårdkontakt (*fast vårdkontakt*) och vårdteam. Används som den första FHIR-profilen i 1177-journaltjänsten.
-- **[Inera FHIR Forms](https://fhir.inera.se/ig/forms/)** (*Formulärtjänsten*) — Profiler för `Questionnaire` och `QuestionnaireResponse` som stöder Ineras nationella formulärtjänst. Möjliggör strukturerad insamling och utbyte av formulärbaserad hälsoinformation.
+- **[1177-on-FHIR](https://fhir.inera.se/ig/1177-on-fhir/)** (*tjänst*) — För system som lämnar information till 1177. Anger vilka profiler 1177 stöder, mappning mot tjänstekontrakten de ersätter (först ut GetCareManagers för fasta kontakter) och hur 1177 tillämpar regelverket. Ett exempel på en FHIR-konsument.
+- **[Formulärtjänsten](https://fhir.inera.se/ig/formular-r5/)** (*tjänst*) — Profiler för `Questionnaire`, `ServiceRequest` och `QuestionnaireResponse` för att ansluta vårdsystem till Ineras nationella formulärtjänst. Ett exempel på ett Inera-API.
+- **[JoL-on-FHIR](https://fhir.inera.se/ig/jol-on-fhir/)** (*klinisk domän*) — Kliniska profiler med mappning mot informationsmodellen. Först ut är fasta kontakter och team (`CareTeam`), som tidigare låg i IG:n Fasta kontakter.
+- **[Inera Core](https://fhir.inera.se/ig/inera-core/)** (*gemensamt*) — Grunddataprofiler i FHIR R5 för Patient, Practitioner, PractitionerRole, Organization och HealthcareService, med svenska identifierare (personnummer, HSA-id m.m.) från basprofilerna.
+- **[Inera PDL och SVOD](https://fhir.inera.se/ig/inera-pdl-svod/)** (*gemensamt*) — Regelverksskiktet: Provenance som följesedel för ägarskap (vårdenhet och vårdgivare), meta för källsystem och visning för invånaren, och AuditEvent för logg.
+- **[EI-on-FHIR](https://fhir.inera.se/ig/engagementindex/)** (*stödtjänst*) — FHIR-pekar-API ovanpå engagemangsindex.
 
 För att hitta en profil, ett tillägg, en värdemängd eller en annan artefakt i alla IG:ar och versioner, använd **[artefaktsöket](artifacts/)**.
 
@@ -55,7 +78,6 @@ För att hitta en profil, ett tillägg, en värdemängd eller en annan artefakt 
 
 ### Verktyg och stöd
 
-- **Inera Core** *(kommer snart)* — Grundläggande profiler som återanvänds i Ineras FHIR-specifikationer, t.ex. Patient-, Organisations- och Utövarprofiler anpassade till svenska krav (personnummer, HSA-id, etc.).
 - **[IneraFHIRTemplate](https://github.com/Inera-AB/IneraFHIRTemplate)** — Ett GitHub-mallarkiv för att skapa nya Inera FHIR Implementation Guides, med förkonfigurerad verktygskedja, CI/CD och Ineras varumärkesstil.
 
 <br><br>
@@ -83,6 +105,14 @@ Varje Inera FHIR-specifikation levereras med dokumentation som beskriver hur spe
 Styrningen beskriver hur Inera hanterar livscykeln för sina FHIR-specifikationer — från kravinhämtning och publicering till ändringshantering och avveckling. Det är viktigt att förstå styrningsprocessen innan en implementering påbörjas.
 
 [Klicka här för mer information om styrning av Ineras FHIR-specifikationer.](assets/documents/Governance.md)
+
+<br>
+
+### 2.3 Tvärgående komponenter
+
+Vissa frågor är desamma för alla tjänster: autentisering och federativ tillit, index, gemensamma API-mönster, loggning, SLA:er, spärr- och samtyckeskontroll och övergången från SOAP till FHIR. Varje komponent beskrivs en gång, med egen IG eller sida. En tjänste-IG anger sina val och avvikelser och länkar dit.
+
+[Klicka här för de tvärgående komponenterna.](cross-cutting.md)
 
 <br>
 
