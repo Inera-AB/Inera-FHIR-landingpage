@@ -18,6 +18,7 @@ import html
 import json
 import re
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -69,16 +70,36 @@ TYPES = {
 }
 
 
+class Unavailable(Exception):
+    """A server kept answering with an error, or could not be reached."""
+
+
+RETRIES = 3
+
+
 def fetch(url):
-    """Return the body of url as text, or None if it does not exist."""
+    """Return the body of url as text, or None if it does not exist.
+
+    Server errors (5xx) and network errors are retried a few times with a
+    growing pause. If they persist, Unavailable is raised so that the caller
+    can skip that build instead of failing the whole deploy.
+    """
     req = urllib.request.Request(url, headers={"User-Agent": "inera-artifact-index"})
-    try:
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            return resp.read().decode("utf-8")
-    except urllib.error.HTTPError as e:
-        if e.code == 404:
-            return None
-        raise
+    for attempt in range(1, RETRIES + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                return resp.read().decode("utf-8")
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return None
+            if e.code < 500:
+                raise
+            error = f"HTTP {e.code}"
+        except (urllib.error.URLError, TimeoutError) as e:
+            error = str(getattr(e, "reason", e))
+        if attempt < RETRIES:
+            time.sleep(5 * attempt)
+    raise Unavailable(f"{url}: {error} after {RETRIES} attempts")
 
 
 def fetch_json(url):
@@ -175,7 +196,11 @@ def main():
 
     for name, entry in sorted(catalog.items(), key=lambda kv: kv[1].get("title", kv[0]).lower()):
         slug = entry.get("slug", name)
-        plist = fetch_json(f"{web_root}/{slug}/package-list.json") or {}
+        try:
+            plist = fetch_json(f"{web_root}/{slug}/package-list.json") or {}
+        except Unavailable as e:
+            problems.append(f"{name}: published versions skipped, {e}")
+            plist = {}
         builds = []
         for v in plist.get("list", []):
             if v.get("version") == "current" or v.get("status") == "ci-build":
@@ -191,12 +216,19 @@ def main():
         ig = {"id": plist.get("package-id", ""), "name": name, "slug": slug,
               "title": entry.get("title", name), "versions": []}
         for b in builds:
-            found, source = artifacts(b["url"])
+            try:
+                found, source = artifacts(b["url"])
+            except Unavailable as e:
+                problems.append(f"{name} {b['version']}: skipped, {e}")
+                continue
             if found is None:
                 problems.append(f"{name} {b['version']}: no artifact data at {b['url']}")
                 continue
             if not ig["id"] and b["status"] == "ci":
-                manifest = fetch_json(f"{b['url']}/package.manifest.json") or {}
+                try:
+                    manifest = fetch_json(f"{b['url']}/package.manifest.json") or {}
+                except Unavailable:
+                    manifest = {}
                 ig["id"] = manifest.get("name", "")
                 b["label"] = manifest.get("version", "")
             ig["versions"].append({**b, "source": source, "count": len(found)})
