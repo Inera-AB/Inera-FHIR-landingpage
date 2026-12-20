@@ -52,7 +52,7 @@ Vissa saker finns inte i någon IG alls: federation, spärrkontroll och de andra
 
 En fast vårdkontakt är en *relation* mellan en patient och en namngiven personal. FHIR har ingen resurs som heter "fast kontakt", men `CareTeam` har precis det som behövs: ett `subject` (patienten) och en `participant` med en `role`.
 
-JoL-on-FHIR profilerar `CareTeam` som **Fast kontakt** (`RIVCareManager`):
+JoL-on-FHIR profilerar `CareTeam` som **Fast kontakt** (`IneraCareManager`):
 
 | Element | Betydelse | Exempel |
 |---|---|---|

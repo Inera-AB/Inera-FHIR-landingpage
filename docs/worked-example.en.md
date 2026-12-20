@@ -52,7 +52,7 @@ Some things are not in any IG at all: federation, block control (spärrkontroll)
 
 A fast vårdkontakt is a *relationship* between a patient and a named member of staff. FHIR has no resource called "designated contact", but `CareTeam` has exactly what is needed: a `subject` (the patient) and a `participant` with a `role`.
 
-JoL-on-FHIR profiles `CareTeam` as **Fast kontakt** (`RIVCareManager`):
+JoL-on-FHIR profiles `CareTeam` as **Fast kontakt** (`IneraCareManager`):
 
 | Element | Meaning | Example |
 |---|---|---|
